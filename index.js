@@ -243,40 +243,26 @@ client.on('guildMemberAdd', async (member) => {
 // 9. SERVER BOOST TRACKER (STARTS AND STOPS)
 // ==========================================================
 client.on('guildMemberUpdate', async (oldMember, newMember) => {
-    const boosterRoleId = '1527396335223963819'; 
-
     // User JUST STARTED boosting
     if (!oldMember.premiumSince && newMember.premiumSince) {
         const announcementChannelId = '1527904649217314967';
         const imageUrl = 'https://cdn.discordapp.com/attachments/1527904649217314967/1529250496135565353/the-roundtable-hold-will-be-our-next-home-after-16-days-v0-5uimfg7ros0f1.png'; 
 
         try {
-            const role = newMember.guild.roles.cache.get(boosterRoleId);
-            if (role) await newMember.roles.add(role);
+            // Build the image attachment properly using the URL
+            const boostImage = new AttachmentBuilder(imageUrl, { name: 'boost-image.png' });
 
             const channel = newMember.guild.channels.cache.get(announcementChannelId);
             if (channel) {
                 await channel.send({
                     content: `thank you so much for boosting the server, <@${newMember.id}>!`,
-                    files: [imageUrl] 
+                    files: [boostImage] 
                 });
             }
         } catch (error) {
-            console.error('Failed to handle server boost:', error);
+            console.error('Failed to send server boost message:', error);
         }
     } 
-    // User STOPPED boosting
-    else if (oldMember.premiumSince && !newMember.premiumSince) {
-        try {
-            const role = newMember.guild.roles.cache.get(boosterRoleId);
-            if (role) {
-                await newMember.roles.remove(role);
-                console.log(`Removed booster role from ${newMember.user.tag} because their boost ended.`);
-            }
-        } catch (error) {
-            console.error('Failed to remove booster role:', error);
-        }
-    }
 });
 
 // ==========================================================
