@@ -1,10 +1,10 @@
-const { EmbedBuilder, AttachmentBuilder } = require('discord.js');
+
 
 
 // ==========================================================
 // 1. IMPORTS & WEB SERVER (KEEPS BOT ALIVE ON RENDER)
 // ==========================================================
-const { Client, GatewayIntentBits, Partials, EmbedBuilder } = require('discord.js');
+const { Client, GatewayIntentBits, Partials, EmbedBuilder, AttachmentBuilder } = require('discord.js');
 const express = require('express');
 
 const app = express();
