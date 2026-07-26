@@ -241,7 +241,7 @@ client.on('guildMemberAdd', async (member) => {
         .setTitle('welcome!')
         .setDescription(`welcome to the fold, ${member}!`)
         // 2. Tell the embed to use the attached file (the name must match exactly)
-        .setImage('attachment://bonfire.png')
+        .setImage('attachment://bonfire.jpeg')
         .setFooter({ text: `${memberNumber} to enter the hold` });
 
     // 3. Send both the embed AND the file in the payload
@@ -250,7 +250,6 @@ client.on('guildMemberAdd', async (member) => {
 // ==========================================================
 // 9. SERVER BOOST MESSAGE
 // ==========================================================
-const { AttachmentBuilder } = require('discord.js'); 
 
 client.on('guildMemberUpdate', async (oldMember, newMember) => {
     // User JUST STARTED boosting
