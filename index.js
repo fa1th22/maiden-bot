@@ -240,17 +240,23 @@ client.on('guildMemberAdd', async (member) => {
 });
 
 // ==========================================================
-// 9. SERVER BOOST TRACKER (STARTS AND STOPS)
+// 9. SERVER BOOST MESSAGE
 // ==========================================================
+const { AttachmentBuilder } = require('discord.js'); 
+
+// ...
+
 client.on('guildMemberUpdate', async (oldMember, newMember) => {
     // User JUST STARTED boosting
     if (!oldMember.premiumSince && newMember.premiumSince) {
         const announcementChannelId = '1527904649217314967';
-        const imageUrl = 'https://cdn.discordapp.com/attachments/1527904649217314967/1529250496135565353/the-roundtable-hold-will-be-our-next-home-after-16-days-v0-5uimfg7ros0f1.png'; 
+        
+        // Use the relative path to where the image is saved in your project folder
+        const imagePath = './the-roundtable-hold-will-be-our-next-home-after-16-days-v0-5uimfg7ros0f1.png'; 
 
         try {
-            // Build the image attachment properly using the URL
-            const boostImage = new AttachmentBuilder(imageUrl, { name: 'boost-image.png' });
+            // Build the image attachment using the local file
+            const boostImage = new AttachmentBuilder(imagePath);
 
             const channel = newMember.guild.channels.cache.get(announcementChannelId);
             if (channel) {
