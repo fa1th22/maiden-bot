@@ -1,3 +1,6 @@
+const { EmbedBuilder, AttachmentBuilder } = require('discord.js');
+
+
 // ==========================================================
 // 1. IMPORTS & WEB SERVER (KEEPS BOT ALIVE ON RENDER)
 // ==========================================================
@@ -229,22 +232,25 @@ client.on('guildMemberAdd', async (member) => {
     }
 
     const memberNumber = ordinal(member.guild.memberCount);
+    
+    // 1. Build the attachment from your newly uploaded local file
+    const welcomeImage = new AttachmentBuilder('./bonfire.jpeg');
+
     const embed = new EmbedBuilder()
         .setColor('#000000')
         .setTitle('welcome!')
         .setDescription(`welcome to the fold, ${member}!`)
-        .setImage('https://cdn.discordapp.com/attachments/1527764233872478259/1527863722746450012/darksoulsbonfire.jpeg')
+        // 2. Tell the embed to use the attached file (the name must match exactly)
+        .setImage('attachment://bonfire.png')
         .setFooter({ text: `${memberNumber} to enter the hold` });
 
-    await channel.send({ content: ``, embeds: [embed] });
+    // 3. Send both the embed AND the file in the payload
+    await channel.send({ content: ``, embeds: [embed], files: [welcomeImage] });
 });
-
 // ==========================================================
 // 9. SERVER BOOST MESSAGE
 // ==========================================================
 const { AttachmentBuilder } = require('discord.js'); 
-
-// ...
 
 client.on('guildMemberUpdate', async (oldMember, newMember) => {
     // User JUST STARTED boosting
@@ -252,7 +258,7 @@ client.on('guildMemberUpdate', async (oldMember, newMember) => {
         const announcementChannelId = '1527904649217314967';
         
         // Use the relative path to where the image is saved in your project folder
-        const imagePath = './the-roundtable-hold-will-be-our-next-home-after-16-days-v0-5uimfg7ros0f1.png'; 
+        const imagePath = './roundtable hold.png'; 
 
         try {
             // Build the image attachment using the local file
