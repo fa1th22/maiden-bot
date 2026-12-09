@@ -1,4 +1,4 @@
-
+    
 
 
 // ==========================================================
@@ -398,7 +398,25 @@ async function checkTwitchStream() {
         const thumbnail = stream.thumbnail_url
             .replace('{width}', '1280')
             .replace('{height}', '720');
+        
+      // Download and preserve the stream thumbnail
+            const thumbnailResponse = await fetch(
+                `${thumbnail}?t=${Date.now()}`,
+                { signal: AbortSignal.timeout(15000) }
+            );
 
+            if (!thumbnailResponse.ok) {
+                throw new Error('Failed to download Twitch thumbnail.');
+            }
+
+            const thumbnailBuffer = Buffer.from(
+           await thumbnailResponse.arrayBuffer()
+);
+
+const streamImage = new AttachmentBuilder(
+    thumbnailBuffer,
+    { name: 'stream-thumbnail.jpg' }
+);
         // Create stream announcement embed
         const streamEmbed = new EmbedBuilder()
             .setColor('#000000')
@@ -409,7 +427,7 @@ async function checkTwitchStream() {
                 name: 'playing',
                 value: stream.game_name || 'just chatting'
             })
-            .setImage(`${thumbnail}?t=${Date.now()}`)
+            .setImage('attachment://stream-thumbnail.jpg')
             .setFooter({
                 text: `twitch | stream ${stream.id}`
             })
@@ -419,6 +437,7 @@ async function checkTwitchStream() {
         await channel.send({
             content: `♱ faith is now live <@&${TWITCH_CONFIG.ROLE_ID}>\n⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘`,
             embeds: [streamEmbed],
+             files: [streamImage],
             allowedMentions: {
                 parse: [],
                 roles: [TWITCH_CONFIG.ROLE_ID]
