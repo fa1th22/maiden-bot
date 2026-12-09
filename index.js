@@ -2,7 +2,7 @@
 
 
 // ==========================================================
-// 1. IMPORTS & WEB SERVER (KEEPS BOT ALIVE ON RENDER)
+// 1. IMPORTS & WEB SERVER 
 // ==========================================================
 const { Client, GatewayIntentBits, Partials, EmbedBuilder, AttachmentBuilder } = require('discord.js');
 const express = require('express');
@@ -266,7 +266,7 @@ client.on('guildMemberUpdate', async (oldMember, newMember) => {
             const channel = newMember.guild.channels.cache.get(announcementChannelId);
             if (channel) {
                 await channel.send({
-                    content: `thank you so much for boosting the server, <@${newMember.id}>!`,
+                    content: `♱ thank you so much for boosting the server, <@${newMember.id}>!`,
                     files: [boostImage] 
                 });
             }
@@ -275,8 +275,187 @@ client.on('guildMemberUpdate', async (oldMember, newMember) => {
         }
     } 
 });
+// ==========================================================
+// 10. TWITCH LIVE STREAM NOTIFS
+// ==========================================================
+const TWITCH_CONFIG = {
+    USERNAME: 'faithreplicant',
+    CLIENT_ID: process.env.TWITCH_CLIENT_ID,
+    CLIENT_SECRET: process.env.TWITCH_CLIENT_SECRET,
+    CHANNEL_ID: '1527904649217314967',
+    ROLE_ID: '1527796742555435161',
+    CHECK_INTERVAL: 60000
+};
+
+let twitchAccessToken = null;
+let twitchTokenExpires = 0;
+let lastStreamId = null;
+let twitchCheckRunning = false;
+
+// Get Twitch access token
+async function getTwitchToken() {
+    const response = await fetch(
+        'https://id.twitch.tv/oauth2/token',
+        {
+            method: 'POST',
+            body: new URLSearchParams({
+                client_id: TWITCH_CONFIG.CLIENT_ID,
+                client_secret: TWITCH_CONFIG.CLIENT_SECRET,
+                grant_type: 'client_credentials'
+            })
+        }
+    );
+
+    if (!response.ok) {
+        throw new Error(`Twitch authentication failed: ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    twitchAccessToken = data.access_token;
+    twitchTokenExpires = Date.now() + data.expires_in * 1000;
+
+    console.log('Twitch access token obtained.');
+}
+
+// Check whether faithreplicant is live
+async function checkTwitchStream() {
+    if (twitchCheckRunning) return;
+    twitchCheckRunning = true;
+
+    try {
+        if (
+            !twitchAccessToken ||
+            Date.now() >= twitchTokenExpires - 60000
+        ) {
+            await getTwitchToken();
+        }
+
+        const response = await fetch(
+            `https://api.twitch.tv/helix/streams?user_login=${TWITCH_CONFIG.USERNAME}`,
+            {
+                headers: {
+                    'Client-ID': TWITCH_CONFIG.CLIENT_ID,
+                    'Authorization': `Bearer ${twitchAccessToken}`
+                }
+            }
+        );
+
+        if (response.status === 401) {
+            twitchAccessToken = null;
+            return;
+        }
+
+        if (!response.ok) {
+            throw new Error(`Twitch API error: ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        // Stream is offline
+        if (data.data.length === 0) {
+            if (lastStreamId !== null) {
+                console.log('Twitch stream has ended.');
+            }
+
+            lastStreamId = null;
+            return;
+        }
+
+        const stream = data.data[0];
+
+        // Prevent repeated announcements
+        if (stream.id === lastStreamId) return;
+
+        const channel = await client.channels.fetch(
+            TWITCH_CONFIG.CHANNEL_ID
+        );
+
+        if (!channel || !channel.isTextBased()) {
+            console.error('Twitch announcement channel not found.');
+            return;
+        }
+
+        // Check previous announcements after a bot restart
+        const messages = await channel.messages.fetch({
+            limit: 100
+        });
+
+        const alreadyAnnounced = messages.some(message =>
+            message.author.id === client.user.id &&
+            message.embeds.some(embed =>
+                embed.footer?.text === `twitch | stream ${stream.id}`
+            )
+        );
+
+        if (alreadyAnnounced) {
+            lastStreamId = stream.id;
+            return;
+        }
+
+        const streamURL = `https://www.twitch.tv/${TWITCH_CONFIG.USERNAME}`;
+
+        const thumbnail = stream.thumbnail_url
+            .replace('{width}', '1280')
+            .replace('{height}', '720');
+
+        // Create stream announcement embed
+        const streamEmbed = new EmbedBuilder()
+            .setColor('#000000')
+            .setAuthor({ name: 'faithreplicant' })
+            .setTitle(stream.title || 'untitled stream')
+            .setURL(streamURL)
+            .addFields({
+                name: 'playing',
+                value: stream.game_name || 'just chatting'
+            })
+            .setImage(`${thumbnail}?t=${Date.now()}`)
+            .setFooter({
+                text: `twitch | stream ${stream.id}`
+            })
+            .setTimestamp();
+
+        // Send announcement and mention notification role
+        await channel.send({
+            content: `♱ faith is now live <@&${TWITCH_CONFIG.ROLE_ID}>`,
+            embeds: [streamEmbed],
+            allowedMentions: {
+                parse: [],
+                roles: [TWITCH_CONFIG.ROLE_ID]
+            }
+        });
+
+        lastStreamId = stream.id;
+
+        console.log(`Twitch announcement sent: ${stream.title}`);
+
+    } catch (error) {
+        console.error('Twitch notification error:', error.message);
+    } finally {
+        twitchCheckRunning = false;
+    }
+}
+
+// Start Twitch monitoring when the bot comes online
+client.once('ready', async () => {
+    if (!TWITCH_CONFIG.CLIENT_ID || !TWITCH_CONFIG.CLIENT_SECRET) {
+        console.log('Twitch credentials missing. Notifications disabled.');
+        return;
+    }
+
+    console.log(
+        `Twitch notifications enabled for ${TWITCH_CONFIG.USERNAME}.`
+    );
+
+    await checkTwitchStream();
+
+    setInterval(
+        checkTwitchStream,
+        TWITCH_CONFIG.CHECK_INTERVAL
+    );
+});
 
 // ==========================================================
-// 10. BOT LOGIN
+// 11. BOT LOGIN
 // ==========================================================
 client.login(CONFIG.TOKEN);
