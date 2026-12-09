@@ -488,7 +488,7 @@ client.on('messageCreate', async (message) => {
             .setTimestamp();
 
         await message.channel.send({
-            content: `faith is now live <@&${TWITCH_CONFIG.ROLE_ID}>`,
+            content: content: `♱ faith is now live <@&${TWITCH_CONFIG.ROLE_ID}>\n⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘`,
             embeds: [testEmbed],
             allowedMentions: {
                 parse: [],
