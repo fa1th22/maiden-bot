@@ -417,7 +417,7 @@ async function checkTwitchStream() {
 
         // Send announcement and mention notification role
         await channel.send({
-            content: `♱ faith is now live <@&${TWITCH_CONFIG.ROLE_ID}>`,
+            content: `♱ faith is now live <@&${TWITCH_CONFIG.ROLE_ID}>\n⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘`,
             embeds: [streamEmbed],
             allowedMentions: {
                 parse: [],
