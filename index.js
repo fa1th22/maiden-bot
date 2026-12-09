@@ -454,7 +454,55 @@ client.once('ready', async () => {
         TWITCH_CONFIG.CHECK_INTERVAL
     );
 });
+// ==========================================================
+// TWITCH TEST ANNOUNCEMENT COMMAND
+// ==========================================================
 
+client.on('messageCreate', async (message) => {
+    if (message.author.bot) return;
+
+    // Only Faith can execute this command
+    if (message.author.id !== '649857372847603742') return;
+
+    // Only allow the command in the private testing channel
+    if (message.channel.id !== '1534059238870093927') return;
+
+    if (message.content.trim().toLowerCase() !== '!teststream') return;
+
+    try {
+        const testEmbed = new EmbedBuilder()
+            .setColor('#000000')
+            .setAuthor({ name: 'faithreplicant' })
+            .setTitle('melina plays elden ring')
+            .setURL('https://www.twitch.tv/faithreplicant')
+            .addFields({
+                name: 'playing',
+                value: 'Elden Ring'
+            })
+            .setImage(
+                'https://static-cdn.jtvnw.net/ttv-boxart/512953-600x800.jpg'
+            )
+            .setFooter({
+                text: 'twitch | test announcement'
+            })
+            .setTimestamp();
+
+        await message.channel.send({
+            content: `faith is now live <@&${TWITCH_CONFIG.ROLE_ID}>`,
+            embeds: [testEmbed],
+            allowedMentions: {
+                parse: [],
+                roles: [],
+                users: []
+            }
+        });
+
+        console.log('Twitch test announcement sent.');
+
+    } catch (error) {
+        console.error('Twitch test error:', error.message);
+    }
+});
 // ==========================================================
 // 11. BOT LOGIN
 // ==========================================================
